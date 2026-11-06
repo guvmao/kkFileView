@@ -128,6 +128,7 @@ public class ConfigConstants {
     public static final String DEFAULT_KEY = "false";
     public static final String DEFAULT_PICTURES_PREVIEW = "true";
     public static final String DEFAULT_GET_CORS_FILE = "true";
+    public static final String DEFAULT_PICTURE_PROXY = "true";
     public static final String DEFAULT_ADD_TASK = "true";
     public static final String DEFAULT_AES_KEY = "false";
     public static final String DEFAULT_USER_AGENT = "false";
@@ -248,6 +249,7 @@ public class ConfigConstants {
     private static String key;
     private static boolean picturesPreview;
     private static boolean getCorsFile;
+    private static boolean pictureProxy;
     private static boolean addTask;
     private static String aesKey;
     private static String userAgent;
@@ -403,6 +405,7 @@ public class ConfigConstants {
     public static String getKey() { return key; }
     public static boolean getPicturesPreview() { return picturesPreview; }
     public static boolean getGetCorsFile() { return getCorsFile; }
+    public static boolean getPictureProxy() { return pictureProxy; }
     public static boolean getAddTask() { return addTask; }
     public static String getaesKey() { return aesKey; }
     public static String getUserAgent() { return userAgent; }
@@ -713,6 +716,10 @@ public class ConfigConstants {
     @Value("${kk.Getcorsfile:true}")
     public void setGetCorsFile(String getCorsFile) { setGetCorsFileValue(Boolean.parseBoolean(getCorsFile)); }
     public static void setGetCorsFileValue(boolean getCorsFile) { ConfigConstants.getCorsFile = getCorsFile; }
+
+    @Value("${kk.pictureProxy:true}")
+    public void setPictureProxy(String pictureProxy) { setPictureProxyValue(Boolean.parseBoolean(pictureProxy)); }
+    public static void setPictureProxyValue(boolean pictureProxy) { ConfigConstants.pictureProxy = pictureProxy; }
 
     @Value("${kk.addTask:true}")
     public void setAddTask(String addTask) { setAddTaskValue(Boolean.parseBoolean(addTask)); }

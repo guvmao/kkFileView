@@ -40,19 +40,21 @@
 <script>
     // 获取反代配置
     var kkagent = '${kkagent}';
-    // 处理图片URL，如果需要反代则替换URL
+    var pictureProxy = '${pictureProxy}';
+    var baseUrl = '${baseUrl}'.endsWith('/') ? '${baseUrl}' : '${baseUrl}' + '/';
+    // 处理图片URL：按配置由 kkFileView 代理输出，避免浏览器直连图片原始地址
     function processImageUrls() {
         var imageElements = document.querySelectorAll('#image li div');
-        
+
         imageElements.forEach(function(imgDiv) {
             var originalUrl = imgDiv.getAttribute('data-original-url');
             var finalUrl = originalUrl;
-            
-            // 检查是否需要反代
-            if (kkagent === 'true') {
-                finalUrl = '${baseUrl}' + 'getCorsFile?urlPath=' + encodeURIComponent(Base64.encode(originalUrl));
+
+            // kkagent=true 强制代理；开启 kk.pictureProxy 时，非本服务地址的图片也统一走代理
+            if (kkagent === 'true' || (pictureProxy === 'true' && !originalUrl.startsWith(baseUrl))) {
+                finalUrl = baseUrl + 'getCorsFile?urlPath=' + encodeURIComponent(Base64.encode(originalUrl)) + '&key=${kkkey?js_string}';
             }
-            
+
             // 更新src属性
             imgDiv.setAttribute('src', finalUrl);
         });

@@ -207,7 +207,13 @@ public class OnlinePreviewController {
             // HTTP/HTTPS 处理（修复：不关闭共享的 CloseableHttpClient）
             CloseableHttpClient httpClient = HttpRequestUtils.createConfiguredHttpClient();
             try {
-                HttpRequestUtils.executeHttpRequest(url, httpClient, fileAttribute, responseWrapper -> IOUtils.copy(responseWrapper.getInputStream(), response.getOutputStream()));
+                HttpRequestUtils.executeHttpRequest(url, httpClient, fileAttribute, responseWrapper -> {
+                    // 透传源文件的 Content-Type，保证图片等资源被浏览器按正确 MIME 类型渲染
+                    if (StringUtils.hasText(responseWrapper.getContentType())) {
+                        response.setContentType(responseWrapper.getContentType());
+                    }
+                    IOUtils.copy(responseWrapper.getInputStream(), response.getOutputStream());
+                });
             } catch (HttpClientErrorException e) {
                 // 捕获 HTTP 4xx 错误（如 404）
                 logger.error("HTTP 请求失败，状态码：{}，url：{}", e.getStatusCode(), urlPath);

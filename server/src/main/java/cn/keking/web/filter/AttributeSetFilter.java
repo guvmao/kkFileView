@@ -55,6 +55,7 @@ public class AttributeSetFilter implements Filter {
         request.setAttribute("aeskey", ConfigConstants.getaesKey());
         request.setAttribute("isshowkey", ConfigConstants.getisShowKey());
         request.setAttribute("kkkey", ConfigConstants.getKey());
+        request.setAttribute("pictureProxy", String.valueOf(ConfigConstants.getPictureProxy()));
         request.setAttribute("scriptjs", ConfigConstants.getscriptJs());
     }
 
