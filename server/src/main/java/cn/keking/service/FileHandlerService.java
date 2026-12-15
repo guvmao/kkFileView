@@ -40,7 +40,7 @@ public class FileHandlerService {
     private final String fileDir = ConfigConstants.getFileDir();
     private final CacheService cacheService;
     @Value("${server.tomcat.uri-encoding:UTF-8}")
-    private String uriEncoding;
+    private String uriEncoding = "UTF-8";
 
     public FileHandlerService(CacheService cacheService) {
         this.cacheService = cacheService;
@@ -215,6 +215,90 @@ public class FileHandlerService {
     }
 
     /**
+     * 当URL路径中没有文件扩展名时，尝试从查询参数或路径中更早的路径段推断原始文件名。
+     * 优先级：fileName/filename 参数 -> 任意查询参数值 -> 路径中更早的路径段（从URI末尾向前查找）。
+     * 查询参数会保留在原URL中，避免破坏上游下载接口。
+     */
+    private String resolveFallbackFileName(String url) {
+        String explicit = this.findExplicitQueryFileName(url);
+        if (StringUtils.hasText(explicit)) {
+            return explicit;
+        }
+        String fromQuery = this.findLastFileInQuery(url);
+        if (StringUtils.hasText(fromQuery)) {
+            return fromQuery;
+        }
+        return this.findLastFileInPath(url);
+    }
+
+    private String findExplicitQueryFileName(String url) {
+        for (String paramName : new String[]{"fileName", "filename"}) {
+            String candidate = this.parseCandidateFileName(WebUtils.getUrlParameterReg(url, paramName));
+            if (StringUtils.hasText(candidate)) {
+                return candidate;
+            }
+        }
+        return "";
+    }
+
+    private String findLastFileInQuery(String url) {
+        String result = "";
+        for (String value : WebUtils.getUrlParameters(url).values()) {
+            String candidate = this.parseCandidateFileName(value);
+            if (StringUtils.hasText(candidate) && this.isSupportedFileType(candidate)) {
+                result = candidate;
+            }
+        }
+        return result;
+    }
+
+    private String findLastFileInPath(String url) {
+        String[] segments = WebUtils.getUrlPath(url).split("/");
+        for (int i = segments.length - 1; i >= 0; i--) {
+            String candidate = this.parseCandidateFileName(segments[i]);
+            if (StringUtils.hasText(candidate) && this.isSupportedFileType(candidate)) {
+                return candidate;
+            }
+        }
+        return "";
+    }
+
+    private String parseCandidateFileName(String rawValue) {
+        if (!StringUtils.hasText(rawValue)) {
+            return "";
+        }
+        String candidate;
+        try {
+            String encoding = StringUtils.hasText(uriEncoding) ? uriEncoding : StandardCharsets.UTF_8.name();
+            candidate = URLDecoder.decode(rawValue, encoding);
+        } catch (UnsupportedEncodingException | IllegalArgumentException e) {
+            logger.warn("Failed to decode candidate file name: {}", rawValue, e);
+            return "";
+        }
+        candidate = candidate.trim();
+        if (candidate.length() >= 2
+                && ((candidate.startsWith("\"") && candidate.endsWith("\""))
+                || (candidate.startsWith("'") && candidate.endsWith("'")))) {
+            candidate = candidate.substring(1, candidate.length() - 1).trim();
+        }
+        int dotIndex = candidate.lastIndexOf('.');
+        if (dotIndex <= 0 || dotIndex == candidate.length() - 1) {
+            return "";
+        }
+        if (candidate.contains("/") || candidate.contains("\\")) {
+            return "";
+        }
+        if (KkFileUtils.isIllegalFileName(candidate) || !KkFileUtils.validateFileNameLength(candidate)) {
+            return "";
+        }
+        return candidate;
+    }
+
+    private boolean isSupportedFileType(String fileName) {
+        return FileType.typeFromFileName(fileName) != FileType.OTHER;
+    }
+
+    /**
      * 获取文件属性
      *
      * @param url url
@@ -240,6 +324,14 @@ public class FileHandlerService {
             originFileName = WebUtils.getFileNameFromURL(url);
             type = FileType.typeFromUrl(url);
             suffix = WebUtils.suffixFromUrl(url);
+            if (!WebUtils.urlPathHasSuffix(url)) {
+                String fallbackFileName = this.resolveFallbackFileName(url);
+                if (StringUtils.hasText(fallbackFileName)) {
+                    originFileName = fallbackFileName;
+                    type = FileType.typeFromFileName(fallbackFileName);
+                    suffix = KkFileUtils.suffixFromFileName(fallbackFileName);
+                }
+            }
         }
         boolean isCompressFile = !ObjectUtils.isEmpty(compressFileKey);
         if (isCompressFile) {  //判断是否使用特定压缩包符号

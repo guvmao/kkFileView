@@ -30,3 +30,7 @@ nbdist/
 
 server/src/main/cache/
 server/src/main/file/
+
+### Python ###
+__pycache__/
+*.py[cod]

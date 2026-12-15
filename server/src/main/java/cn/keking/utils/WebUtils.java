@@ -205,6 +205,79 @@ public class WebUtils {
 
 
     /**
+     * 判断url路径中的文件名是否带有扩展名
+     *
+     * @param url url
+     * @return 是否带有扩展名
+     */
+    public static boolean urlPathHasSuffix(String url) {
+        String fileName = getFileNameFromURL(url);
+        int dotIndex = fileName.lastIndexOf('.');
+        return dotIndex > 0 && dotIndex < fileName.length() - 1;
+    }
+
+    /**
+     * 从url查询参数中获取可作为文件名使用的参数值（用于路径中无后缀的下载流地址）
+     *
+     * @param url        url
+     * @param paramNames 候选参数名，按顺序匹配
+     * @return 原始参数值，未找到返回空字符串
+     */
+    public static String getFileNameFromQueryParams(String url, String... paramNames) {
+        for (String paramName : paramNames) {
+            String value = getUrlParameterReg(url, paramName);
+            if (org.springframework.util.StringUtils.hasText(value)) {
+                return value;
+            }
+        }
+        return "";
+    }
+
+    /**
+     * 按查询参数在URL中出现的顺序返回所有参数键值对
+     *
+     * @param url url
+     * @return 有序参数集合
+     */
+    public static Map<String, String> getUrlParameters(String url) {
+        Map<String, String> mapRequest = new LinkedHashMap<>();
+        String strUrlParam = truncateUrlPage(url);
+        if (strUrlParam == null) {
+            return mapRequest;
+        }
+        for (String strSplit : strUrlParam.split("[&]")) {
+            String[] arrSplitEqual = strSplit.split("[=]", 2);
+            if (arrSplitEqual.length > 1) {
+                mapRequest.put(arrSplitEqual[0], arrSplitEqual[1]);
+            } else if (!arrSplitEqual[0].equals("")) {
+                mapRequest.put(arrSplitEqual[0], "");
+            }
+        }
+        return mapRequest;
+    }
+
+    /**
+     * 获取URL中不含协议、主机和查询参数的路径部分
+     *
+     * @param url url
+     * @return 路径部分
+     */
+    public static String getUrlPath(String url) {
+        String noQueryUrl = url.substring(0, url.contains("?") ? url.indexOf("?") : url.length());
+        int schemeIndex = noQueryUrl.indexOf("://");
+        if (schemeIndex >= 0) {
+            int pathIndex = noQueryUrl.indexOf('/', schemeIndex + 3);
+            return pathIndex >= 0 ? noQueryUrl.substring(pathIndex) : "";
+        }
+        if (noQueryUrl.toLowerCase().startsWith("file:")) {
+            String rest = noQueryUrl.substring(5);
+            int pathIndex = rest.indexOf('/');
+            return pathIndex >= 0 ? rest.substring(pathIndex) : rest;
+        }
+        return noQueryUrl;
+    }
+
+    /**
      * 从url中获取文件后缀
      *
      * @param url url
