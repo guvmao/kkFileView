@@ -8428,3 +8428,11 @@ dialog :link{
     display:none;
   }
 }
+
+/* 兼容不支持 display 多关键字语法的旧内核（Chromium < 115：小米系统浏览器 / 企微 XWEB / App WebView）
+   inline-flex 与 inline flex 等价，现代浏览器渲染结果不变 */
+.toolbarHorizontalGroup,
+.toolbarLabel,
+.dropdownToolbarButton {
+  display: inline-flex;
+}
