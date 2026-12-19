@@ -111,6 +111,18 @@ class FileHandlerServiceFileNameParamTests {
     }
 
     @Test
+    void noSuffixUrlDoesNotThrowWhenBuildingCacheFileName() {
+        String url = "https://files.example.com/hussarApi/attachment/fileDownload"
+                + "?fileId=123456789&fullfilename=1.pdf";
+
+        FileAttribute attribute = fileHandlerService.getFileAttribute(url, null);
+
+        assertEquals(FileType.PDF, attribute.getType());
+        assertEquals("1.pdf", attribute.getName());
+        assertEquals("1.pdf", attribute.getCacheName());
+    }
+
+    @Test
     void supportsLowercaseFilenameQueryParam() {
         String url = "https://files.example/download/123?filename=REPORT.DOCX";
 
